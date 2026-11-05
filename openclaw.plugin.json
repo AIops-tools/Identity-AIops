@@ -1,6 +1,6 @@
 {
   "id": "identity-aiops",
-  "name": "Identity AIops",
+  "name": "Keycloak / authentik Operations",
   "description": "Governed Keycloak + authentik identity ops: users, events, clients, MFA, RCA. 29 tools.",
   "skills": [
     "./skills"
