@@ -63,10 +63,12 @@ the roles you want the agent to have — `view-users` / `view-events` /
 that actually owns the permission.
 
 So there is no read-only switch, no policy file, no approval gate to configure.
-The one thing the tool guarantees is that nothing is silent: **every call, over
-MCP and over the CLI alike, lands an audit row** in
-`~/.identity-aiops/audit.db`, and reversible writes still capture their
-before-state (fetched, never guessed) and record a replayable inverse.
+MCP tools and platform CLI commands use the bundled audit path at `~/.identity-aiops/audit.db`.
+Real platform writes require a durable pending audit intent before execution;
+an unavailable audit store prevents those writes. An unfinished final update
+remains pending for explicit reconciliation. Read-audit persistence failures
+are reported by audit health and diagnostics. Supported reversible writes
+record an inverse only when the actual prior state is available.
 
 > Each tool declares a `risk_level`, carried into the audit row as a descriptive
 > tier — so a reviewer can see at a glance that a row was, say, a high-risk
@@ -179,7 +181,7 @@ Every MCP tool runs through the vendored governance harness
   injection-safe normaliser (bounded length, control characters stripped)
   before an agent sees it.
 - **Secrets** — credentials live Fernet-encrypted (scrypt-derived key) in
-  `~/.identity-aiops/secrets.enc`, never plaintext on disk; a legacy
+  `~/.identity-aiops/secrets.enc`; a legacy
   `IDENTITY_<TARGET>_SECRET` env var is honoured as fallback and
   `identity-aiops secret migrate` moves it in. TLS verification defaults ON.
 
@@ -215,3 +217,24 @@ uv run ruff check .
 
 MIT License. Part of the [AIops-tools](https://github.com/AIops-tools) line —
 governed AI-ops tooling for self-hosted infrastructure.
+
+## Sensitive credential input
+
+`identity-aiops secret set <target>` keeps the existing hidden terminal prompt.
+For automation, provide the credential through redirected standard input:
+
+```bash
+identity-aiops secret set primary --stdin < /protected/path/credential.txt
+```
+
+Inject `IDENTITY_AIOPS_MASTER_PASSWORD` through your existing runtime secret mechanism when
+running noninteractively; stdin carries the target credential, not the master
+password. Input is bounded to 65,536 characters and removes exactly one final
+LF or CRLF, preserving all other whitespace. Protect and manage any source
+file separately. Python text-stream decoding can normalize source line endings.
+`--value` remains compatible but warns on stderr because a
+command-line value can appear in shell history or process listings.
+
+The store encrypts `secrets.enc`; this does not erase legacy `.env`/`.env.migrated`,
+client-configuration files, backups, or other plaintext copies. Review and
+remove those copies under your own retention procedure after verification.
