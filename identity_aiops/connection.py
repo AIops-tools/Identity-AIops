@@ -180,7 +180,7 @@ class IdentityConnection:
                 status_code=resp.status_code,
                 path=token_path,
             )
-        body = self._parse(resp)
+        body = self._parse(resp, "AUTH", token_path)
         token = body.get("access_token") if isinstance(body, dict) else None
         if not token:
             raise IdentityApiError(
@@ -265,16 +265,30 @@ class IdentityConnection:
                 status_code=resp.status_code,
                 path=path,
             )
-        return self._parse(resp)
+        return self._parse(resp, method, path)
 
     @staticmethod
-    def _parse(resp: Any) -> Any:
-        if not resp.content:
+    def _parse(resp: Any, method: str, path: str) -> Any:
+        read = method.upper() in ("GET", "AUTH")
+        if not resp.content and not read:
             return {}
         try:
-            return resp.json()
-        except ValueError:
-            return {}
+            data = resp.json() if resp.content else None
+        except (ValueError, RecursionError):
+            if not read:
+                raise httpx.RemoteProtocolError(
+                    "Invalid write response. Verify the operation before retrying."
+                ) from None
+            raise IdentityApiError(
+                "Invalid JSON response. Check the API endpoint and any proxy or login page.",
+                status_code=resp.status_code, path=path,
+            ) from None
+        if data is None and read:
+            raise IdentityApiError(
+                "Expected JSON data, received an empty or null response.",
+                status_code=resp.status_code, path=path,
+            )
+        return data
 
     def get(self, path: str, **kwargs: Any) -> Any:
         return self._request("GET", path, **kwargs)

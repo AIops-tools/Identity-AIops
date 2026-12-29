@@ -115,15 +115,17 @@ def test_transport_error_is_translated_to_identity_api_error():
 
 
 @pytest.mark.unit
-def test_parse_empty_content_returns_empty_dict():
+def test_parse_empty_content_raises():
     client = _FakeClient([_Resp(status_code=204, content=b"")])
-    assert _ak_conn(client).get("/api/v3/core/users/") == {}
+    with pytest.raises(IdentityApiError):
+        _ak_conn(client).get("/api/v3/core/users/")
 
 
 @pytest.mark.unit
-def test_parse_invalid_json_returns_empty_dict():
+def test_parse_invalid_json_raises():
     client = _FakeClient([_Resp(status_code=200, content=b"<html>", json_body=None)])
-    assert _ak_conn(client).get("/api/v3/core/users/") == {}
+    with pytest.raises(IdentityApiError):
+        _ak_conn(client).get("/api/v3/core/users/")
 
 
 # ── verb helpers all route through _request ──────────────────────────────────
