@@ -62,7 +62,7 @@ irreversible (priorState recorded, no undo). Containment/hygiene writes —
 are optional audit annotations, recorded when set but never required.
 
 ### SSL/TLS Verification
-`verify_ssl` defaults to true; disable only for self-signed lab certificates.
+`verify_ssl` defaults to true; trust the issuing CA and keep verification enabled.
 
 ### Prompt-Injection Protection
 All IdP-returned text (usernames, email addresses, event messages, client names,

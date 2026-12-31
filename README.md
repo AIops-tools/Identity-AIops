@@ -138,20 +138,23 @@ delegated to the governed MCP twins so CLI writes land in the audit log too.
   "mcpServers": {
     "identity-aiops": {
       "command": "uvx",
-      "args": ["--from", "identity-aiops", "identity-aiops-mcp"],
-      "env": {
-        "IDENTITY_AIOPS_MASTER_PASSWORD": "<master password for secrets.enc>"
-      }
+      "args": [
+        "--from",
+        "identity-aiops==0.12.5",
+        "identity-aiops-mcp"
+      ]
     }
   }
 }
 ```
 
-> **env-block caveat**: MCP clients launch the server with a minimal
-> environment — variables from your shell profile are NOT inherited. Anything
-> the server needs (`IDENTITY_AIOPS_MASTER_PASSWORD`, an alternate
-> `IDENTITY_AIOPS_HOME`, `IDENTITY_AUDIT_APPROVED_BY` to attribute writes on the
-> audit trail) must be set in the `env` block above.
+If the server needs to unlock `secrets.enc`, inject `IDENTITY_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
+
 
 ## Governance
 
